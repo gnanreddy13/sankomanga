@@ -29,9 +29,15 @@ Every push to GitHub then deploys a new version.
 
 - `/api/health` answers `{"status":"ok"}`.
 - The home page, a search and a title page work.
-- Visitors are told apart: about 40 quick searches from one computer should
-  get "You're going quite fast", while a phone on mobile data still searches
-  normally.
+- Visitors are told apart: keep one computer over the limit for a minute with
+  the command below (most lines should be `429`). While it runs, a phone on
+  mobile data should still search normally. The limit recovers within seconds,
+  so a short burst isn't enough.
+
+  ```bash
+  for i in {1..200}; do curl -s -o /dev/null -w '%{http_code}\n' "https://your-domain/api/search?q=berserk"; done | sort | uniq -c
+  ```
+
 - Pasting the address into a chat app shows the link preview.
 
 ## Playing fair with AniList
