@@ -5,6 +5,8 @@
 A minimal site for looking up Japanese manga: search a title, browse the
 results, see the key facts. サンコー (sankō) means "reference".
 
+**Live site:** https://sankomanga.up.railway.app
+
 ![The sankomanga home page: the name in the middle of a black page, with popular manga covers floating around it](docs/screenshot.jpg)
 
 Go (standard library only) and plain HTML, CSS and JavaScript, in a single
