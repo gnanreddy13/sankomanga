@@ -71,16 +71,15 @@
       </form>
 
       <!-- The filters, as one quiet line of text: "Any genre · Any status ·
-           Popular". Anything chosen turns white. search.js fills in the
-           choices (from filters.js) and reacts to them.
-           Status and sort are the browser's own dropdowns, made invisible
-           and laid over their text, so clicking the text opens them (and
-           phones show their own picker). Genre is a small menu of
-           checkboxes, since more than one can be picked. -->
+           Popular". Anything chosen turns white. Each is a button that
+           opens a small dark menu under it: genre has checkboxes (more
+           than one can be picked), status and sort a list to pick one
+           from. search.js fills in the choices (from filters.js) and
+           reacts to them. -->
       <div class="filters" role="group" aria-label="Filters">
-        <div class="filter filter--genre">
-          <button class="filter-text genre-button" type="button" aria-expanded="false" aria-controls="genre-menu"></button>
-          <div class="genre-menu" id="genre-menu" hidden>
+        <div class="filter" data-filter="genre">
+          <button class="filter-button" type="button" aria-expanded="false" aria-controls="genre-menu"></button>
+          <div class="filter-menu" id="genre-menu" hidden>
             <fieldset class="genre-options">
               <legend class="visually-hidden">Genres</legend>
             </fieldset>
@@ -88,14 +87,14 @@
           </div>
         </div>
         <span class="filter-dot" aria-hidden="true">·</span>
-        <div class="filter">
-          <span class="filter-text" aria-hidden="true" data-shows="status"></span>
-          <select class="filter-select" id="status-filter" aria-label="Status"></select>
+        <div class="filter" data-filter="status">
+          <button class="filter-button" type="button" aria-expanded="false" aria-controls="status-menu"></button>
+          <ul class="filter-menu choices" id="status-menu" aria-label="Status" hidden></ul>
         </div>
         <span class="filter-dot" aria-hidden="true">·</span>
-        <div class="filter">
-          <span class="filter-text" aria-hidden="true" data-shows="sort"></span>
-          <select class="filter-select" id="sort-filter" aria-label="Sort by"></select>
+        <div class="filter" data-filter="sort">
+          <button class="filter-button" type="button" aria-expanded="false" aria-controls="sort-menu"></button>
+          <ul class="filter-menu choices" id="sort-menu" aria-label="Sort by" hidden></ul>
         </div>
       </div>
 

@@ -215,14 +215,16 @@ function hiddenField(name, value) {
 // which loads the new results; "back" returns to the previous ones.
 function setUpFilters() {
   setUpGenreMenu();
-  setUpSelect(document.querySelector("#status-filter"), "status", STATUS_LABELS, "");
+  setUpChoiceMenu("status", STATUS_LABELS, "");
 
   // "Best match" is only offered when there's a title to match.
   const sorts = { ...SORT_LABELS };
   if (browsing) {
     delete sorts.match;
   }
-  setUpSelect(document.querySelector("#sort-filter"), "sort", sorts, browsing ? "popular" : "match");
+  setUpChoiceMenu("sort", sorts, browsing ? "popular" : "match");
+
+  closeMenuFromOutside();
 }
 
 // goTo opens the results for a changed search.
@@ -230,34 +232,93 @@ function goTo(changes) {
   window.location.assign(`/search${searchAddress({ ...current, ...changes })}`);
 }
 
-// setUpSelect fills one dropdown (status or sort) with its choices, shows
-// the chosen one as the text it lies over, and opens the new results when
-// it changes. The text is dim for the default choice and white otherwise.
-function setUpSelect(select, name, labels, defaultValue) {
+// --- The filter menus ---------------------------------------------------
+// All three filters work the same way: a button (its text is the current
+// choice; the CSS draws the little arrow) that opens a small menu under it.
+// Only one menu is open at a time.
+
+// The filter whose menu is open, if any: { element, button, close }.
+let openFilter = null;
+
+// setUpMenu makes a filter's button open and close its menu, and returns
+// the button. onClose (optional) runs whenever the menu closes.
+function setUpMenu(name, onClose) {
+  const element = document.querySelector(`[data-filter="${name}"]`);
+  const button = element.querySelector(".filter-button");
+  const menu = element.querySelector(".filter-menu");
+
+  const close = () => {
+    menu.hidden = true;
+    button.setAttribute("aria-expanded", "false");
+    openFilter = null;
+    onClose?.();
+  };
+  const open = () => {
+    openFilter?.close(); // close any other menu first
+    menu.hidden = false;
+    button.setAttribute("aria-expanded", "true");
+    openFilter = { element, button, close };
+  };
+
+  button.addEventListener("click", () => (menu.hidden ? open() : close()));
+  return button;
+}
+
+// closeMenuFromOutside closes the open menu when you click anywhere outside
+// it, or press Escape (which also puts the keyboard back on its button).
+function closeMenuFromOutside() {
+  document.addEventListener("click", (event) => {
+    if (openFilter && !openFilter.element.contains(event.target)) {
+      openFilter.close();
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && openFilter) {
+      const { button } = openFilter;
+      openFilter.close();
+      button.focus();
+    }
+  });
+}
+
+// setUpChoiceMenu fills a pick-one menu (status or sort) with its choices.
+// The current one is marked (aria-pressed; the CSS draws a tick), and
+// picking a different one opens its results straight away. The button
+// shows the current choice, dim for the default and white otherwise.
+function setUpChoiceMenu(name, labels, defaultValue) {
+  const button = setUpMenu(name);
+  const menu = document.querySelector(`#${name}-menu`);
+
+  button.textContent = labels[current[name]];
+  button.classList.toggle("is-chosen", current[name] !== defaultValue);
+
   for (const [value, label] of Object.entries(labels)) {
-    select.add(new Option(label, value));
+    const choice = document.createElement("button");
+    choice.type = "button";
+    choice.className = "choice";
+    choice.textContent = label;
+    choice.setAttribute("aria-pressed", String(value === current[name]));
+    choice.addEventListener("click", () => {
+      if (value === current[name]) {
+        openFilter?.close(); // already showing this one
+      } else {
+        goTo({ [name]: value });
+      }
+    });
+
+    const item = document.createElement("li");
+    item.append(choice);
+    menu.append(item);
   }
-  select.value = current[name];
-
-  const text = document.querySelector(`[data-shows="${name}"]`);
-  text.textContent = `${labels[current[name]]} ▾`;
-  text.classList.toggle("is-chosen", current[name] !== defaultValue);
-
-  select.addEventListener("change", () => goTo({ [name]: select.value }));
 }
 
 // setUpGenreMenu fills the genre menu with a checkbox per genre. Ticking
 // boxes doesn't reload anything yet, so several can be picked in a row;
-// the new results open when the menu closes (clicking its button again,
-// clicking anywhere else, or pressing Escape), if the choice changed.
+// the new results open when the menu closes, if the choice changed.
 function setUpGenreMenu() {
-  const button = document.querySelector(".genre-button");
-  const menu = document.querySelector(".genre-menu");
+  const menu = document.querySelector("#genre-menu");
   const options = menu.querySelector(".genre-options");
   const clear = menu.querySelector(".genre-clear");
-
-  button.textContent = `${genreLabel(current.genres)} ▾`;
-  button.classList.toggle("is-chosen", current.genres.length > 0);
 
   for (const genre of GENRES) {
     const label = document.createElement("label");
@@ -279,40 +340,18 @@ function setUpGenreMenu() {
   clear.addEventListener("click", () => {
     boxes.forEach((box) => { box.checked = false; });
     showClear();
-    boxes[0].focus(); // keep focus inside the menu, now the button is hidden
+    boxes[0].focus(); // keep focus inside the menu, now "Clear" is hidden
   });
 
-  const isOpen = () => !menu.hidden;
-  const open = () => {
-    menu.hidden = false;
-    button.setAttribute("aria-expanded", "true");
-  };
-  const close = () => {
-    menu.hidden = true;
-    button.setAttribute("aria-expanded", "false");
+  const button = setUpMenu("genre", () => {
     const picked = ticked();
     const changed = picked.length !== current.genres.length || picked.some((genre) => !current.genres.includes(genre));
     if (changed) {
       goTo({ genres: picked });
     }
-  };
-
-  button.addEventListener("click", () => (isOpen() ? close() : open()));
-
-  // A click anywhere outside the genre control closes the menu.
-  document.addEventListener("click", (event) => {
-    if (isOpen() && !event.target.closest(".filter--genre")) {
-      close();
-    }
   });
-
-  // Escape closes it too, and puts the keyboard back on its button.
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && isOpen()) {
-      close();
-      button.focus();
-    }
-  });
+  button.textContent = genreLabel(current.genres);
+  button.classList.toggle("is-chosen", current.genres.length > 0);
 }
 
 // --- Loading and errors -------------------------------------------------

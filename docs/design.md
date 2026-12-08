@@ -47,11 +47,12 @@ everything tried and dropped, is in [design-history.md](design-history.md).
 - **Header:** the small wordmark, the search line with the current search,
   the filters, and the count ("6 results", or "20 closest matches" when there
   are more).
-- **Filters:** one quiet line of text under the search line, `Any genre ▾ ·
-  Any status ▾ · Popular ▾`, dim like the cards' info line; anything chosen
-  turns white. Status and sort open the browser's own dropdown (the phone's
-  picker on phones). Genre opens a small menu of checkboxes in two columns
-  (the same on phones), applied when it closes. With filters, the title is
+- **Filters:** one quiet line of text under the search line, `Any genre ⌄ ·
+  Any status ⌄ · Popular ⌄`, dim like the cards' info line; anything chosen
+  turns white. Each opens the same small dark menu (the same on phones; the
+  arrow, drawn in CSS, points up while open). Status and sort: pick one, with
+  a tick on the current one. Genre: checkboxes in two columns, applied when
+  the menu closes. With filters, the title is
   optional: no title is browsing ("20 top rated manga"). Ecchi isn't offered
   as a genre, like on the home page covers.
 - **Grid:** 5 covers a row on laptops, 3 on phones. Each card: cover, title,
