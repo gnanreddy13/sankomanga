@@ -29,7 +29,7 @@ class MarkingSource(FakeSource):
         super().__init__()
         self.result = result
 
-    async def search_manga(self, search, page):
+    async def search_manga(self, search, page, filters):
         mark_cache_result(self.result)
         return SearchPage(has_next_page=False, media=[])
 

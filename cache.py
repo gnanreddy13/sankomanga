@@ -19,7 +19,7 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
-from anilist import NotFound, SearchPage
+from anilist import NotFound, SearchFilters, SearchPage
 from logs import CACHE_HIT, CACHE_MISS, log, mark_cache_result
 
 # How long search results are kept, in seconds. People repeat popular
@@ -121,8 +121,8 @@ class CachingSource:
         self.next = next_source
         self.cache = TTLCache(MAX_CACHE_ENTRIES)
 
-    async def search_manga(self, search: str, page: int) -> SearchPage:
-        key = search_cache_key(search, page)
+    async def search_manga(self, search: str, page: int, filters: SearchFilters = SearchFilters()) -> SearchPage:
+        key = search_cache_key(search, page, filters)
 
         if entry := self.cache.get(key):
             mark_cache_result(CACHE_HIT)
@@ -130,7 +130,7 @@ class CachingSource:
         mark_cache_result(CACHE_MISS)
 
         # If this raises, nothing is cached: next time, try again.
-        result = await self.next.search_manga(search, page)
+        result = await self.next.search_manga(search, page, filters)
         self.cache.set(key, result, SEARCH_CACHE_SECONDS)
         return result
 
@@ -198,13 +198,16 @@ class CachingSource:
             await asyncio.sleep(wait)
 
 
-def search_cache_key(search: str, page: int) -> str:
-    """The cache key for a search.
+def search_cache_key(search: str, page: int, filters: SearchFilters = SearchFilters()) -> str:
+    """The cache key for a search, e.g. "search:1:top:finished:Comedy,Romance:".
 
     Upper/lower case and extra spaces are ignored, so "One Piece" and
     "one  piece" share an entry (AniList's search ignores case too). The
-    page comes first, so a query can never be mistaken for part of the page
-    number.
+    order genres were picked in is ignored too, so Romance + Comedy and
+    Comedy + Romance share one. The search text comes last: it's the only
+    part that can contain a ":", so it can never be mistaken for another
+    part.
     """
     normalized = " ".join(search.split()).lower()
-    return f"search:{page}:{normalized}"
+    genres = ",".join(sorted(filters.genres))
+    return f"search:{page}:{filters.sort}:{filters.status}:{genres}:{normalized}"

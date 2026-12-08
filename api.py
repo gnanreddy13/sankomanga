@@ -16,7 +16,8 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import Response
 
 import api_responses
-from anilist import NotFound, RateLimited, UpstreamBad, UpstreamUnavailable
+from anilist import (GENRES, SORTS, STATUSES, NotFound, RateLimited, SearchFilters, UpstreamBad,
+                     UpstreamUnavailable)
 from logs import log
 from ratelimit import client_key, retry_after_seconds
 
@@ -109,13 +110,21 @@ async def health() -> Response:
 
 
 @router.get("/search", dependencies=limited)
-async def search(request: Request, q: str = "", page: str = "") -> Response:
-    """GET /api/search?q=...&page=..."""
-    # q and page are read as plain text and checked here, rather than by
-    # FastAPI, so mistakes get our own {"error": ...} messages.
+async def search(request: Request, q: str = "", page: str = "", status: str = "", sort: str = "") -> Response:
+    """GET /api/search?q=...&genre=...&status=...&sort=...&page=...
+
+    Everything is optional, but there must be a query or at least one
+    filter: with no query, it's browsing (e.g. top rated romance).
+    """
+    # Everything is read as plain text and checked here, rather than by
+    # FastAPI, so mistakes get our own {"error": ...} messages. genre can
+    # appear more than once (?genre=Romance&genre=Sports), so it's read
+    # as a list straight from the address.
     query = q.strip()
-    if not query:
-        return error_response(400, "query must not be empty")
+    genres = request.query_params.getlist("genre")
+
+    if not (query or genres or status or sort):
+        return error_response(400, "query must not be empty, or choose a filter")
     # len counts characters, not bytes, so a 40-character Japanese query
     # isn't rejected as "too long".
     if len(query) > MAX_QUERY_LENGTH:
@@ -125,11 +134,15 @@ async def search(request: Request, q: str = "", page: str = "") -> Response:
     if page_number is None:
         return error_response(400, f"page must be a whole number from 1 to {MAX_PAGE}")
 
+    filters, problem = parse_filters(query, genres, status, sort)
+    if problem:
+        return error_response(400, problem)
+
     try:
-        result = await request.app.state.source.search_manga(query, page_number)
+        result = await request.app.state.source.search_manga(query, page_number, filters)
     except Exception as err:
         return upstream_error_response(err)
-    return json_response(200, api_responses.to_search_response(query, page_number, result), CACHE_PUBLIC)
+    return json_response(200, api_responses.to_search_response(query, page_number, filters, result), CACHE_PUBLIC)
 
 
 @router.get("/manga/{manga_id}", dependencies=limited)
@@ -173,6 +186,31 @@ def parse_page(raw: str) -> int | None:
     if not re.fullmatch(r"[0-9]+", raw) or not 1 <= int(raw) <= MAX_PAGE:
         return None
     return int(raw)
+
+
+def parse_filters(query: str, genres: list[str], status: str, sort: str) -> tuple[SearchFilters | None, str]:
+    """Checks the filters from the address and returns them, or an error
+    message saying what's wrong (the other half is then None or "").
+
+    Genres are matched exactly as AniList spells them ("Slice of Life").
+    Picking one twice counts once, and they're kept in alphabetical order,
+    so the same choice always looks the same to the cache.
+    """
+    for genre in genres:
+        if genre not in GENRES:
+            return None, f"unknown genre: {genre}"
+    if status and status not in STATUSES:
+        return None, f"status must be one of: {', '.join(STATUSES)}"
+    if sort and sort not in SORTS:
+        return None, f"sort must be one of: {', '.join(SORTS)}"
+    if sort == "match" and not query:
+        return None, "sort match needs a query"
+
+    # Without a choice: the best match for a search, the most popular when
+    # browsing.
+    if not sort:
+        sort = "match" if query else "popular"
+    return SearchFilters(genres=tuple(sorted(set(genres))), status=status, sort=sort), ""
 
 
 def parse_id(raw: str) -> int | None:

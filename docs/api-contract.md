@@ -25,7 +25,7 @@ Every error uses the same shape:
 
 | Status | When | Example message |
 |---|---|---|
-| 400 | Empty/too-long query, bad `page`, non-numeric id | `"query must not be empty"` |
+| 400 | No query and no filter, too-long query, bad `page`, unknown filter value, non-numeric id | `"query must not be empty, or choose a filter"` |
 | 404 | Unknown id, or a title our filters exclude (adult, non-Japanese, novel, anime) | `"manga not found"` |
 | 405 | Method other than GET | `"method not allowed"` |
 | 429 | This client is sending us too many requests (our per-IP limit, step 7) | `"too many requests, try again shortly"` |
@@ -50,14 +50,26 @@ Used to check that the server is up. Doesn't call AniList.
 
 ---
 
-## `GET /api/search?q=...&page=1`
+## `GET /api/search?q=...&genre=...&status=...&sort=...&page=1`
+
+A search by title, filters, or both. With filters and no title, it's
+browsing (e.g. `?genre=Romance&sort=top`: top rated romance).
 
 ### Parameters
 
 | Name | Required | Rules |
 |---|---|---|
-| `q` | yes | Leading and trailing spaces are trimmed. Must be 1–100 characters after trimming, otherwise `400`. |
+| `q` | no | Leading and trailing spaces are trimmed. At most 100 characters after trimming, otherwise `400`. |
+| `genre` | no | Can be given more than once (`?genre=Romance&genre=Sports`): results have **every** genre given. Spelled as AniList spells it (`Slice of Life`). One of: Action, Adventure, Comedy, Drama, Fantasy, Horror, Mahou Shoujo, Mecha, Music, Mystery, Psychological, Romance, Sci-Fi, Slice of Life, Sports, Supernatural, Thriller. Anything else is `400`. |
+| `status` | no | One of `ongoing`, `finished`, `hiatus`, `upcoming`, `cancelled`, otherwise `400`. |
+| `sort` | no | One of `match` (best match, needs `q`), `popular`, `top` (score), `trending`, `newest` (start date; only titles that have started), otherwise `400`. Defaults to `match` with a `q`, `popular` without. |
 | `page` | no | Defaults to `1`. Must be a whole number from 1 to 50, otherwise `400`. |
+
+At least one of `q`, `genre`, `status` or `sort` must be given, otherwise `400`.
+
+Ecchi and Hentai aren't offered as genres. Hentai titles are adult, so they're
+never returned at all. Ecchi titles aren't adult on AniList and can still be
+found by title; they just can't be browsed as a genre.
 
 The 50-page cap (1,000 results) is there to stop anyone crawling AniList's
 catalog through us. Real users never page that far.
@@ -67,6 +79,9 @@ catalog through us. Real users never page that far.
 ```json
 {
   "query": "one piece",
+  "genres": [],
+  "status": null,
+  "sort": "match",
   "page": 1,
   "hasNextPage": true,
   "results": [
@@ -84,12 +99,15 @@ catalog through us. Real users never page that far.
 }
 ```
 
-- `query` is the trimmed query, so the frontend can show "Results for …".
+- `query` is the trimmed query (`""` when browsing), so the frontend can show "Results for …".
+- `genres`, `status` and `sort` are the filters that were used: genres in
+  alphabetical order with repeats removed, `status` `null` for any, and `sort`
+  filled in with the default when none was asked for.
 - `hasNextPage` tells the frontend whether there are more results than this page
   (it shows "20 closest matches" then). It also lets "load more" be added later.
 - There is no total count: AniList reports 5000 for every search (checked: even
   "berserk", which has 6 results), so the number would be wrong.
-- Results are AniList's best-match order. At most 20 per page.
+- Results are in the order `sort` says. At most 20 per page.
 
 ### Card fields
 

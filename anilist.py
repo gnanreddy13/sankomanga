@@ -11,6 +11,7 @@ happens in api_responses.py.
 """
 
 import asyncio
+import datetime
 import json
 import time
 from dataclasses import dataclass
@@ -63,12 +64,64 @@ ANILIST_DEFAULT_PAUSE = 60
 # confirmed against AniList's schema.
 MANGA_FILTERS = 'type: MANGA, countryOfOrigin: "JP", format_in: [MANGA, ONE_SHOT], isAdult: false'
 
-# One page of search results, best match first.
+# The search filters, by the names our API uses (see docs/api-contract.md),
+# and what each one means to AniList.
+
+# The genres a search can be narrowed to: AniList's genre list
+# (GenreCollection), minus two we never offer. Hentai is always adult, so
+# isAdult: false already removes every such title. Ecchi isn't marked
+# adult, but browsing it fills the page with fan-service covers; those
+# titles can still be found by name. The same list is in
+# web/static/js/filters.js: keep the two in step.
+GENRES = [
+    "Action", "Adventure", "Comedy", "Drama", "Fantasy", "Horror",
+    "Mahou Shoujo", "Mecha", "Music", "Mystery", "Psychological", "Romance",
+    "Sci-Fi", "Slice of Life", "Sports", "Supernatural", "Thriller",
+]
+
+# Our status names, and AniList's.
+STATUSES = {
+    "ongoing": "RELEASING",
+    "finished": "FINISHED",
+    "hiatus": "HIATUS",
+    "upcoming": "NOT_YET_RELEASED",
+    "cancelled": "CANCELLED",
+}
+
+# Our sort names, and AniList's. AniList sorts by the first, and uses the
+# rest to order ties. "match" only makes sense with search text.
+SORTS = {
+    "match": ["SEARCH_MATCH"],
+    "popular": ["POPULARITY_DESC"],
+    "top": ["SCORE_DESC", "POPULARITY_DESC"],
+    "trending": ["TRENDING_DESC", "POPULARITY_DESC"],
+    "newest": ["START_DATE_DESC", "POPULARITY_DESC"],
+}
+
+
+@dataclass(frozen=True)
+class SearchFilters:
+    """What a search is narrowed to and sorted by, using our names above.
+    Frozen (unchangeable), because the cache builds its keys from it."""
+    genres: tuple[str, ...] = ()  # titles must have every one of these
+    status: str = ""  # a key of STATUSES, or "" for any status
+    sort: str = "match"  # a key of SORTS
+
+
+# One page of search results. Every argument is optional: AniList ignores a
+# variable that we leave out entirely. (Sending it as null is different:
+# AniList reads "status: null" as "has no status", which matches almost
+# nothing. So search_variables leaves out what isn't set.)
+#   genre_in        titles with every listed genre (checked in the explorer)
+#   startDate_...   only used by the "newest" sort, see search_variables
 SEARCH_QUERY = """
-query ($search: String, $page: Int, $perPage: Int) {
+query ($search: String, $genres: [String], $status: MediaStatus, $sort: [MediaSort],
+       $startedAfter: FuzzyDateInt, $startedBefore: FuzzyDateInt, $page: Int, $perPage: Int) {
   Page(page: $page, perPage: $perPage) {
     pageInfo { hasNextPage }
-    media(search: $search, %s, sort: [SEARCH_MATCH]) {
+    media(search: $search, genre_in: $genres, status: $status,
+          startDate_greater: $startedAfter, startDate_lesser: $startedBefore,
+          %s, sort: $sort) {
       id
       title { romaji english native }
       coverImage { large color }
@@ -216,9 +269,11 @@ class AniListClient:
     async def close(self) -> None:
         await self.http.aclose()
 
-    async def search_manga(self, search: str, page: int) -> SearchPage:
-        """One page of manga matching the search text."""
-        data = await self.query(SEARCH_QUERY, {"search": search, "page": page, "perPage": SEARCH_PAGE_SIZE})
+    async def search_manga(self, search: str, page: int, filters: SearchFilters = SearchFilters()) -> SearchPage:
+        """One page of manga matching the search text (which may be empty)
+        and the filters."""
+        variables = search_variables(search, page, filters, datetime.date.today())
+        data = await self.query(SEARCH_QUERY, variables)
         page_data = data["Page"]
         return SearchPage(
             has_next_page=page_data["pageInfo"]["hasNextPage"],
@@ -279,6 +334,33 @@ class AniListClient:
         if not isinstance(envelope.get("data"), dict):
             raise UpstreamBad("anilist: response has no data")
         return envelope["data"]
+
+
+def search_variables(search: str, page: int, filters: SearchFilters, today: datetime.date) -> dict:
+    """The variables for SEARCH_QUERY. Only what's set is included (see the
+    note above SEARCH_QUERY about null)."""
+    variables = {"page": page, "perPage": SEARCH_PAGE_SIZE, "sort": SORTS[filters.sort]}
+    if search:
+        variables["search"] = search
+    if filters.genres:
+        variables["genres"] = list(filters.genres)
+    if filters.status:
+        variables["status"] = STATUSES[filters.status]
+    if filters.sort == "newest":
+        # Sorted by start date alone, titles with no start date come first,
+        # and then ones announced for next year. So "newest" only counts
+        # titles that have a start date (after year 1000; AniList writes
+        # dates as numbers like 20261209) and have started by today.
+        # Upcoming titles have their own status filter.
+        variables["startedAfter"] = 10000000
+        variables["startedBefore"] = date_number(today + datetime.timedelta(days=1))
+    return variables
+
+
+def date_number(day: datetime.date) -> int:
+    """A date the way AniList writes it in queries: 9 December 2026 is
+    20261209."""
+    return day.year * 10000 + day.month * 100 + day.day
 
 
 async def read_at_most(response: httpx.Response, limit: int) -> bytes:

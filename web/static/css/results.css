@@ -27,6 +27,148 @@
   margin-top: 18px;
 }
 
+/* -------------------------------------------------------------
+   The filters: one quiet line under the search line,
+   "Any genre ▾ · Any status ▾ · Popular ▾". Dim like the info
+   line under each card; whatever is chosen turns white.
+   ------------------------------------------------------------- */
+.filters {
+  display: flex;
+  flex-wrap: wrap; /* on a very narrow screen, a control drops to a new line */
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 14px;
+  font-size: 0.8125rem;
+  color: var(--text-faint);
+}
+
+/* One control. "relative" so the invisible dropdown and the genre menu
+   can be placed over and under it. */
+.filter {
+  position: relative;
+}
+
+/* The words you see: the genre button, or the text under a dropdown. */
+.filter-text {
+  display: inline-block;
+  padding: 2px 0;
+  font: inherit;
+  color: var(--text-faint);
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.filter-text.is-chosen {
+  color: var(--text);
+}
+
+/* The browser's own dropdown, invisible and covering its text exactly, so
+   a click or tap on the text opens it. Its text is 16px (unseen) because
+   iPhones zoom the page into any smaller form field you tap. */
+.filter-select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+/* Keyboard focus lands on the invisible dropdown, so the outline goes on
+   the text it covers. */
+.filter:has(.filter-select:focus-visible) .filter-text,
+.genre-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .filter:hover .filter-text {
+    color: var(--text);
+  }
+}
+
+/* The genre menu: a small dark panel under its button, with the genres in
+   two columns (which also fits a phone). */
+.genre-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 10; /* above the covers below */
+  width: max-content;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.9);
+}
+
+.genre-menu[hidden] {
+  display: none;
+}
+
+.genre-options {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 0 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.genre-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  color: var(--text-muted);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.genre-option:has(input:checked) {
+  color: var(--text);
+}
+
+.genre-option input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--accent); /* the tick box in the site's quiet accent */
+  cursor: pointer;
+}
+
+/* "Clear": only shown when something is ticked. */
+.genre-clear {
+  margin-top: 8px;
+  padding: 2px 0;
+  font: inherit;
+  font-size: 0.75rem;
+  color: var(--text-faint);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.genre-clear:hover {
+  color: var(--text);
+}
+
+.genre-clear:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.genre-clear[hidden] {
+  display: none;
+}
+
 /* "12 results", or a message such as "No manga found…". */
 .results-status {
   max-width: 420px;

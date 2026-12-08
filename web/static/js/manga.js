@@ -7,6 +7,7 @@
 // never as raw HTML, so an unusual title or synopsis can never inject code.
 
 import { errorMessage, fillBranding } from "./common.js";
+import { readSearch, searchAddress } from "./filters.js";
 
 const article = document.querySelector(".title");
 const message = document.querySelector(".title-message");
@@ -132,13 +133,14 @@ function factsLine({ format, status, year, chapters, volumes }) {
 //  - If the visitor came here from our results page, it simply goes
 //    "back", which also keeps their scroll position in the results.
 //  - Otherwise (e.g. a shared link), it opens the results for the search
-//    carried in this page's address (?q=berserk, added by the results page).
-//  - With no search at all, it goes to the home page.
+//    and filters carried in this page's address (?q=berserk&sort=top,
+//    added by the results page).
+//  - With no search or filters at all, it goes to the home page.
 function setUpBackToResults() {
   const link = document.querySelector(".back-to-results");
-  const query = new URLSearchParams(window.location.search).get("q")?.trim();
+  const search = searchAddress(readSearch(window.location.search));
 
-  link.href = query ? `/search?q=${encodeURIComponent(query)}` : "/";
+  link.href = search ? `/search${search}` : "/";
 
   link.addEventListener("click", (event) => {
     if (cameFromResultsPage()) {

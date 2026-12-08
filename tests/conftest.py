@@ -37,6 +37,7 @@ class FakeSource:
         # What it was asked for (None means "not called").
         self.got_search = None
         self.got_page = None
+        self.got_filters = None
         self.got_id = None
 
         # How many times each method was called (used by the cache tests).
@@ -44,9 +45,9 @@ class FakeSource:
         self.get_calls = 0
         self.popular_calls = 0
 
-    async def search_manga(self, search, page):
+    async def search_manga(self, search, page, filters):
         self.search_calls += 1
-        self.got_search, self.got_page = search, page
+        self.got_search, self.got_page, self.got_filters = search, page, filters
         if self.error:
             raise self.error
         return self.search_result

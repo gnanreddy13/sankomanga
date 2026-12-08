@@ -4,7 +4,7 @@ import asyncio
 
 import pytest
 
-from anilist import NotFound, RateLimited, SearchPage, UpstreamBad, UpstreamUnavailable
+from anilist import NotFound, RateLimited, SearchFilters, SearchPage, UpstreamBad, UpstreamUnavailable
 from cache import (DETAIL_CACHE_SECONDS, NOT_FOUND_CACHE_SECONDS, SEARCH_CACHE_SECONDS,
                    SHOWCASE_CACHE_SECONDS, CachingSource, TTLCache, search_cache_key)
 from conftest import FakeSource
@@ -184,6 +184,20 @@ def test_never_caches_upstream_errors(clock, error):
 def test_search_cache_key():
     assert search_cache_key("One  Piece ", 1) == search_cache_key("one piece", 1)
     assert search_cache_key("one piece", 1) != search_cache_key("one piece", 2)
+
+
+def test_search_cache_key_with_filters():
+    romance_top = SearchFilters(genres=("Romance",), sort="top")
+    assert search_cache_key("", 1, romance_top) == "search:1:top::Romance:"
+
+    # A different sort, status or genre is a different search.
+    assert search_cache_key("", 1, romance_top) != search_cache_key("", 1, SearchFilters(genres=("Romance",), sort="popular"))
+    assert search_cache_key("", 1, romance_top) != search_cache_key("", 1, SearchFilters(genres=("Romance",), status="finished", sort="top"))
+    assert search_cache_key("", 1, romance_top) != search_cache_key("", 1, SearchFilters(genres=("Comedy",), sort="top"))
+
+    # The order genres were picked in doesn't matter.
+    assert search_cache_key("", 1, SearchFilters(genres=("Romance", "Comedy"))) == \
+        search_cache_key("", 1, SearchFilters(genres=("Comedy", "Romance")))
 
 
 def test_showcase(clock):

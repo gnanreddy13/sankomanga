@@ -5,15 +5,20 @@ Every key is always present, as the contract promises: a missing value is
 None (null in the JSON) and a missing list is [].
 """
 
-from anilist import SearchPage
+from anilist import SearchFilters, SearchPage
 from display import (clean_synopsis, display_format, display_score, display_status,
                      display_subtitle, display_title)
 
 
-def to_search_response(query: str, page: int, result: SearchPage) -> dict:
-    """The body of GET /api/search."""
+def to_search_response(query: str, page: int, filters: SearchFilters, result: SearchPage) -> dict:
+    """The body of GET /api/search. It repeats the filters that were used,
+    including the sort chosen when none was asked for, so the page can show
+    them."""
     return {
         "query": query,
+        "genres": list(filters.genres),
+        "status": filters.status or None,
+        "sort": filters.sort,
         "page": page,
         "hasNextPage": result.has_next_page,
         "results": [to_card(media) for media in result.media],

@@ -4,7 +4,7 @@ from urllib.parse import quote
 
 import pytest
 
-from anilist import NotFound, RateLimited, SearchPage, UpstreamBad, UpstreamUnavailable
+from anilist import NotFound, RateLimited, SearchFilters, SearchPage, UpstreamBad, UpstreamUnavailable
 from conftest import FakeSource, assert_json, serve
 
 
@@ -45,6 +45,9 @@ def test_search_success():
 
     assert_json(response, 200, """{
         "query": "one piece",
+        "genres": [],
+        "status": null,
+        "sort": "match",
         "page": 2,
         "hasNextPage": true,
         "results": [
@@ -60,10 +63,38 @@ def test_search_success():
 def test_search_no_results():
     # No results is a normal 200 with an empty list, not an error.
     response = serve(FakeSource(), "GET", "/api/search?q=xqzv")
-    assert_json(response, 200, '{"query":"xqzv","page":1,"hasNextPage":false,"results":[]}')
+    assert_json(response, 200, '{"query":"xqzv","genres":[],"status":null,"sort":"match",'
+                                '"page":1,"hasNextPage":false,"results":[]}')
 
 
-EMPTY_QUERY = '{"error":"query must not be empty"}'
+def test_browse_with_filters():
+    """No query, only filters: browsing. Romance picked twice counts once,
+    genres come back in alphabetical order, and with no sort chosen it's
+    the most popular first."""
+    source = FakeSource()
+    response = serve(source, "GET", "/api/search?genre=Romance&genre=Comedy&genre=Romance&status=finished")
+
+    assert_json(response, 200, '{"query":"","genres":["Comedy","Romance"],"status":"finished",'
+                                '"sort":"popular","page":1,"hasNextPage":false,"results":[]}')
+    assert source.got_search == ""
+    assert source.got_filters == SearchFilters(genres=("Comedy", "Romance"), status="finished", sort="popular")
+
+
+@pytest.mark.parametrize("query, want", [
+    pytest.param("q=berserk", SearchFilters(sort="match"), id="a search: best match first"),
+    pytest.param("q=berserk&sort=top", SearchFilters(sort="top"), id="a search, sorted by score"),
+    pytest.param("sort=trending", SearchFilters(sort="trending"), id="only a sort: all manga, trending first"),
+    pytest.param("genre=Slice%20of%20Life", SearchFilters(genres=("Slice of Life",), sort="popular"),
+                 id="a genre with spaces"),
+    pytest.param("q=&genre=Sports", SearchFilters(genres=("Sports",), sort="popular"), id="empty q with a genre"),
+])
+def test_search_filters(query, want):
+    source = FakeSource()
+    assert serve(source, "GET", "/api/search?" + query).status_code == 200
+    assert source.got_filters == want
+
+
+EMPTY_QUERY = '{"error":"query must not be empty, or choose a filter"}'
 LONG_QUERY = '{"error":"query must be at most 100 characters"}'
 BAD_PAGE = '{"error":"page must be a whole number from 1 to 50"}'
 
@@ -81,6 +112,14 @@ BAD_PAGE = '{"error":"page must be a whole number from 1 to 50"}'
     pytest.param("q=x&page=50", 200, None, id="page 50"),
     pytest.param("q=x&page=abc", 400, BAD_PAGE, id="page not a number"),
     pytest.param("q=x&page=1.5", 400, BAD_PAGE, id="page with decimals"),
+    pytest.param("genre=Ecchi", 400, '{"error":"unknown genre: Ecchi"}', id="genre we don't offer"),
+    pytest.param("genre=Hentai", 400, '{"error":"unknown genre: Hentai"}', id="adult genre"),
+    pytest.param("genre=romance", 400, '{"error":"unknown genre: romance"}', id="genre in the wrong case"),
+    pytest.param("status=paused", 400,
+                 '{"error":"status must be one of: ongoing, finished, hiatus, upcoming, cancelled"}', id="unknown status"),
+    pytest.param("sort=random", 400,
+                 '{"error":"sort must be one of: match, popular, top, trending, newest"}', id="unknown sort"),
+    pytest.param("genre=Romance&sort=match", 400, '{"error":"sort match needs a query"}', id="best match with no query"),
 ])
 def test_search_validation(query, status, error):
     source = FakeSource()

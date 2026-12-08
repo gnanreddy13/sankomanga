@@ -9,14 +9,15 @@ functions can call the client's async methods.
 """
 
 import asyncio
+import datetime
 import json
 
 import httpx
 import pytest
 
 from anilist import (ANILIST_BURST, ANILIST_DEFAULT_PAUSE, ANILIST_PER_MINUTE, MANGA_FILTERS,
-                     AniListClient, AniListLimiter, NotFound, RateLimited, UpstreamBad,
-                     UpstreamUnavailable, parse_retry_after)
+                     AniListClient, AniListLimiter, NotFound, RateLimited, SearchFilters, UpstreamBad,
+                     UpstreamUnavailable, parse_retry_after, search_variables)
 from ratelimit import TokenBucket
 
 
@@ -62,10 +63,9 @@ def test_search_manga_success():
     request = sent[0]
     assert request["method"] == "POST"
     assert MANGA_FILTERS in request["body"]["query"]
-    assert "SEARCH_MATCH" in request["body"]["query"]
     # The results page's summary ("2 ongoing") needs each result's status.
     assert "status" in request["body"]["query"]
-    assert request["body"]["variables"] == {"search": "one piece", "page": 2, "perPage": 20}
+    assert request["body"]["variables"] == {"search": "one piece", "page": 2, "perPage": 20, "sort": ["SEARCH_MATCH"]}
 
     # What we got back.
     assert result.has_next_page is True
@@ -85,6 +85,27 @@ def test_search_manga_no_results():
 
     assert result.media == []
     assert result.has_next_page is False
+
+
+@pytest.mark.parametrize("search, filters, today, want", [
+    pytest.param("berserk", SearchFilters(), datetime.date(2026, 12, 9),
+                 {"search": "berserk", "page": 1, "perPage": 20, "sort": ["SEARCH_MATCH"]},
+                 id="plain search: best match"),
+    pytest.param("", SearchFilters(genres=("Comedy", "Romance"), status="finished", sort="top"),
+                 datetime.date(2026, 12, 9),
+                 {"page": 1, "perPage": 20, "genres": ["Comedy", "Romance"], "status": "FINISHED",
+                  "sort": ["SCORE_DESC", "POPULARITY_DESC"]},
+                 id="browsing: no search key at all, our names become AniList's"),
+    pytest.param("", SearchFilters(status="upcoming", sort="popular"), datetime.date(2026, 12, 9),
+                 {"page": 1, "perPage": 20, "status": "NOT_YET_RELEASED", "sort": ["POPULARITY_DESC"]},
+                 id="no genres: no genres key (an empty list would match nothing)"),
+    pytest.param("", SearchFilters(sort="newest"), datetime.date(2026, 12, 31),
+                 {"page": 1, "perPage": 20, "sort": ["START_DATE_DESC", "POPULARITY_DESC"],
+                  "startedAfter": 10000000, "startedBefore": 20270101},
+                 id="newest: only titles with a start date, started by today"),
+])
+def test_search_variables(search, filters, today, want):
+    assert search_variables(search, 1, filters, today) == want
 
 
 def test_get_manga_success():

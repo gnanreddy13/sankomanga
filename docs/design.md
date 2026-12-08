@@ -35,7 +35,8 @@ everything tried and dropped, is in [design-history.md](design-history.md).
   sounds like 参考, "reference".
 - **Covers:** 8 popular manga float around the name (4 on phones), bobbing
   slowly and shifting a little with the mouse. Every 5 seconds one dissolves
-  into another. Decoration only.
+  into another. Each is a link to its title page; on desktops, pointing at
+  one lifts it and shows its title.
 - **Corners:** "Type to search" (or "Tap to search") bottom-left, the AniList
   credit bottom-right.
 - **Search:** no search bar. Typing, "/", or clicking anywhere opens a search
@@ -44,11 +45,20 @@ everything tried and dropped, is in [design-history.md](design-history.md).
 ## Results
 
 - **Header:** the small wordmark, the search line with the current search,
-  and the count ("6 results", or "20 closest matches" when there are more).
+  the filters, and the count ("6 results", or "20 closest matches" when there
+  are more).
+- **Filters:** one quiet line of text under the search line, `Any genre ▾ ·
+  Any status ▾ · Popular ▾`, dim like the cards' info line; anything chosen
+  turns white. Status and sort open the browser's own dropdown (the phone's
+  picker on phones). Genre opens a small menu of checkboxes in two columns
+  (the same on phones), applied when it closes. With filters, the title is
+  optional: no title is browsing ("20 top rated manga"). Ecchi isn't offered
+  as a genre, like on the home page covers.
 - **Grid:** 5 covers a row on laptops, 3 on phones. Each card: cover, title,
   and one dim line like `2009 · Manga · Ongoing · ★ 8.4`.
 - **Hover:** the cover lifts slightly and glows.
-- **Empty or failing:** one calm line, e.g. "No manga found for "xyz"".
+- **Empty or failing:** one calm line, e.g. "No manga found for "xyz"", or
+  "No manga match these filters. Try removing one."
 
 ## Title page
 

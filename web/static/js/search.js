@@ -1,7 +1,8 @@
-// The results page (/search?q=...): reads the search term from the page's
-// address, asks our API for matching manga, and shows them as a grid of
-// cards. Also handles the in-between moments: loading, no results, more
-// than one page of results, and errors.
+// The results page (/search?q=...): reads the search term and filters from
+// the page's address, asks our API for matching manga, and shows them as a
+// grid of cards. With filters but no search term, it's browsing (e.g. top
+// rated romance). Also handles the in-between moments: loading, no
+// results, more than one page of results, and errors.
 //
 // Every piece of text from the API or the address bar is put on the page
 // with textContent, never as raw HTML, so an unusual title or search term
@@ -9,6 +10,7 @@
 // of the loading placeholders.)
 
 import { addClearButton, errorMessage, fillBranding, focusSearchOnSlash, preventEmptySearch } from "./common.js";
+import { GENRES, SORT_LABELS, STATUS_LABELS, genreLabel, hasFilters, readSearch, searchAddress } from "./filters.js";
 
 // How many placeholder cards to show while loading (one full page).
 const PLACEHOLDER_COUNT = 20;
@@ -19,27 +21,32 @@ const status = document.querySelector(".results-status");
 const grid = document.querySelector(".results-grid");
 const note = document.querySelector(".results-note");
 
-const query = new URLSearchParams(window.location.search).get("q")?.trim() ?? "";
+// What this page is showing, read from its address: the search term
+// (query, maybe "") and the filters (genres, status, sort).
+const current = readSearch(window.location.search);
+const { query } = current;
+const browsing = query === "";
 
-if (query === "") {
+if (browsing && !hasFilters(current)) {
   // Nothing to search for: the home page is the place to start.
   window.location.replace("/");
 } else {
-  fillBranding(query);
+  fillBranding(browsing ? "Browse" : query);
   input.value = query;
-  preventEmptySearch(form);
+  setUpSearchForm();
   addClearButton(form); // after filling in the query, so the × shows right away
   focusSearchOnSlash(input);
-  search(query);
+  setUpFilters();
+  search();
 }
 
 // search asks the API for results and shows whatever comes back.
-async function search(query) {
+async function search() {
   showPlaceholders();
 
   let response;
   try {
-    response = await fetch(`/api/search?q=${encodeURIComponent(query)}`);
+    response = await fetch(`/api/search${searchAddress(current)}`);
   } catch {
     // The request never got an answer (e.g. the visitor is offline).
     showError("Something went wrong. Try again in a moment.");
@@ -64,7 +71,7 @@ function renderResults({ results, hasNextPage }) {
   grid.removeAttribute("aria-busy");
 
   if (results.length === 0) {
-    status.textContent = `No manga found for “${query}”. Check the spelling, or try the English or Japanese title.`;
+    status.textContent = noResultsLine();
     return;
   }
 
@@ -74,9 +81,24 @@ function renderResults({ results, hasNextPage }) {
   }
 
   // Below the grid, only when results are cut off.
-  note.textContent = hasNextPage
-    ? `Only the ${results.length} closest matches are shown. Try a more specific title.`
-    : "";
+  if (!hasNextPage) {
+    note.textContent = "";
+  } else if (browsing) {
+    note.textContent = `Only the first ${results.length} are shown. Add a genre or a title to narrow it down.`;
+  } else {
+    note.textContent = `Only the ${results.length} closest matches are shown. Try a more specific title.`;
+  }
+}
+
+// noResultsLine is the calm line shown when nothing matched.
+function noResultsLine() {
+  if (browsing) {
+    return "No manga match these filters. Try removing one.";
+  }
+  if (hasFilters(current)) {
+    return `No manga found for “${query}” with these filters. Try removing one.`;
+  }
+  return `No manga found for “${query}”. Check the spelling, or try the English or Japanese title.`;
 }
 
 // createCard builds one result: a link to the title page holding the
@@ -86,9 +108,10 @@ function createCard(manga) {
 
   const link = document.createElement("a");
   link.className = "card";
-  // The search goes along in the link (/manga/53390?q=berserk), so the
-  // title page's search icon can lead back to these same results.
-  link.href = `/manga/${manga.id}?q=${encodeURIComponent(query)}`;
+  // The search and filters go along in the link
+  // (/manga/53390?q=berserk&sort=top), so the title page's search icon
+  // can lead back to these same results.
+  link.href = `/manga/${manga.id}${searchAddress(current)}`;
   if (manga.coverColor) {
     // Used for the placeholder colour while the image loads.
     link.style.setProperty("--card-color", manga.coverColor);
@@ -143,14 +166,153 @@ function infoLine({ year, format, status, score }) {
 
 // summaryLine says only what the cards can't: how many results there are,
 // and whether there are more than shown. e.g. "6 results", or
-// "20 closest matches" when there are more pages. (There's no grand total:
+// "20 closest matches" when there are more pages. When browsing, it says
+// how they're ordered: "20 top rated manga". (There's no grand total:
 // AniList reports 5000 for every search, so it can't be trusted.)
 function summaryLine(results, hasMore) {
   const count = results.length;
+  if (browsing) {
+    return `${count} ${SORT_LABELS[current.sort].toLowerCase()} manga`;
+  }
   if (hasMore) {
     return `${count} closest matches`;
   }
   return count === 1 ? "1 result" : `${count} results`;
+}
+
+// --- The search line and the filters ------------------------------------
+
+// setUpSearchForm makes a new search from this page keep the chosen
+// genres and status (the sort goes back to best match, which suits a new
+// title). It adds them to the form as hidden fields, so the browser sends
+// them along with the title. With filters on, the title may be left empty
+// to browse; otherwise an empty search does nothing.
+function setUpSearchForm() {
+  for (const genre of current.genres) {
+    form.append(hiddenField("genre", genre));
+  }
+  if (current.status) {
+    form.append(hiddenField("status", current.status));
+  }
+
+  if (current.genres.length > 0 || current.status) {
+    input.required = false;
+  } else {
+    preventEmptySearch(form);
+  }
+}
+
+function hiddenField(name, value) {
+  const field = document.createElement("input");
+  field.type = "hidden";
+  field.name = name;
+  field.value = value;
+  return field;
+}
+
+// setUpFilters fills in the filter line and makes each control work.
+// Every change goes to a new address (e.g. /search?genre=Romance&sort=top),
+// which loads the new results; "back" returns to the previous ones.
+function setUpFilters() {
+  setUpGenreMenu();
+  setUpSelect(document.querySelector("#status-filter"), "status", STATUS_LABELS, "");
+
+  // "Best match" is only offered when there's a title to match.
+  const sorts = { ...SORT_LABELS };
+  if (browsing) {
+    delete sorts.match;
+  }
+  setUpSelect(document.querySelector("#sort-filter"), "sort", sorts, browsing ? "popular" : "match");
+}
+
+// goTo opens the results for a changed search.
+function goTo(changes) {
+  window.location.assign(`/search${searchAddress({ ...current, ...changes })}`);
+}
+
+// setUpSelect fills one dropdown (status or sort) with its choices, shows
+// the chosen one as the text it lies over, and opens the new results when
+// it changes. The text is dim for the default choice and white otherwise.
+function setUpSelect(select, name, labels, defaultValue) {
+  for (const [value, label] of Object.entries(labels)) {
+    select.add(new Option(label, value));
+  }
+  select.value = current[name];
+
+  const text = document.querySelector(`[data-shows="${name}"]`);
+  text.textContent = `${labels[current[name]]} ▾`;
+  text.classList.toggle("is-chosen", current[name] !== defaultValue);
+
+  select.addEventListener("change", () => goTo({ [name]: select.value }));
+}
+
+// setUpGenreMenu fills the genre menu with a checkbox per genre. Ticking
+// boxes doesn't reload anything yet, so several can be picked in a row;
+// the new results open when the menu closes (clicking its button again,
+// clicking anywhere else, or pressing Escape), if the choice changed.
+function setUpGenreMenu() {
+  const button = document.querySelector(".genre-button");
+  const menu = document.querySelector(".genre-menu");
+  const options = menu.querySelector(".genre-options");
+  const clear = menu.querySelector(".genre-clear");
+
+  button.textContent = `${genreLabel(current.genres)} ▾`;
+  button.classList.toggle("is-chosen", current.genres.length > 0);
+
+  for (const genre of GENRES) {
+    const label = document.createElement("label");
+    label.className = "genre-option";
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.value = genre;
+    box.checked = current.genres.includes(genre);
+    label.append(box, genre);
+    options.append(label);
+  }
+
+  const boxes = [...options.querySelectorAll("input")];
+  const ticked = () => boxes.filter((box) => box.checked).map((box) => box.value);
+  const showClear = () => { clear.hidden = ticked().length === 0; };
+  showClear();
+  options.addEventListener("change", showClear);
+
+  clear.addEventListener("click", () => {
+    boxes.forEach((box) => { box.checked = false; });
+    showClear();
+    boxes[0].focus(); // keep focus inside the menu, now the button is hidden
+  });
+
+  const isOpen = () => !menu.hidden;
+  const open = () => {
+    menu.hidden = false;
+    button.setAttribute("aria-expanded", "true");
+  };
+  const close = () => {
+    menu.hidden = true;
+    button.setAttribute("aria-expanded", "false");
+    const picked = ticked();
+    const changed = picked.length !== current.genres.length || picked.some((genre) => !current.genres.includes(genre));
+    if (changed) {
+      goTo({ genres: picked });
+    }
+  };
+
+  button.addEventListener("click", () => (isOpen() ? close() : open()));
+
+  // A click anywhere outside the genre control closes the menu.
+  document.addEventListener("click", (event) => {
+    if (isOpen() && !event.target.closest(".filter--genre")) {
+      close();
+    }
+  });
+
+  // Escape closes it too, and puts the keyboard back on its button.
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && isOpen()) {
+      close();
+      button.focus();
+    }
+  });
 }
 
 // --- Loading and errors -------------------------------------------------
