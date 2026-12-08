@@ -95,40 +95,70 @@
   color: var(--text-muted);
 }
 
-/* "Manga · Finished · 2009 · 141 chapters · 34 volumes" */
+/* The facts: a grid of small labels ("score") over their values
+   ("★ 8.4"), three to a row, like a reference card. Missing facts are
+   simply not there, so the rest move up to fill the gaps. */
 .title-facts {
-  margin: 18px 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, max-content);
+  gap: 16px 40px;
+  margin: 22px 0 0;
+}
+
+.fact dt {
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  color: var(--text-faint);
+}
+
+.fact dd {
+  margin: 3px 0 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--text);
+  font-variant-numeric: tabular-nums; /* digits line up between rows */
+}
+
+/* Genres: across the whole grid, quieter than the facts above. */
+.fact--genres {
+  grid-column: 1 / -1;
+}
+
+.fact--genres dd {
   font-size: 0.8125rem;
+  font-weight: 400;
   line-height: 1.6;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
+  color: #c9c9cf;
 }
 
-/* "★ 8.4", on its own line and a little larger: the first thing most
-   people want to know. */
-.title-score {
-  margin: 10px 0 0;
-  font-size: 1.25rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
-/* Genres as small, quiet outlined pills. */
-.title-genres {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 18px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.title-genres li {
-  padding: 3px 10px;
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  border: 1px solid #2a2a30;
+/* "View on AniList": an outlined button with AniList's logo. The border
+   is faint until you point at it. */
+.title-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 24px 0 0;
+  padding: 7px 14px;
+  font-size: 0.8125rem;
+  color: var(--text);
+  text-decoration: none;
+  border: 1px solid var(--border-strong);
   border-radius: 999px;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.title-link img {
+  display: block;
+}
+
+.title-link:hover {
+  border-color: var(--text-muted);
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+.title-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
 /* The synopsis: comfortable reading text, at most ~60 characters a line. */
@@ -144,27 +174,34 @@
   color: #c9c9cf;
 }
 
-.title-link {
-  display: inline-block;
-  margin-top: 6px;
-  font-size: 0.8125rem;
-  color: var(--text-muted);
-  text-decoration: none;
-  border-bottom: 1px solid var(--border-strong);
-  transition: color 0.2s, border-color 0.2s;
+/* Notes after the story (e.g. "Volume 14 includes…"): kept, but quieter
+   than the story, so it reads first. A short line above sets them apart. */
+.title-notes {
+  max-width: 60ch;
+  margin-bottom: 1.4em;
 }
 
-.title-link:hover {
-  color: var(--text);
-  border-color: var(--text-muted);
+.title-notes::before {
+  content: "";
+  display: block;
+  width: 40px;
+  margin-bottom: 14px;
+  border-top: 1px solid var(--border-strong);
+}
+
+.title-notes p {
+  margin: 0 0 0.5em;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--text-faint);
 }
 
 /* Parts the API had nothing for are left empty; hide them completely so
    nothing shows as a blank gap. */
 .title-subtitle:empty,
-.title-score:empty,
-.title-genres:empty,
-.title-synopsis:empty {
+.title-facts:empty,
+.title-synopsis:empty,
+.title-notes:empty {
   display: none;
 }
 

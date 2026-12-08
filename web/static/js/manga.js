@@ -1,6 +1,6 @@
 // The title page (/manga/{id}): reads the id from the page's address, asks
-// our API for that manga, and fills in the cover, title, facts, score,
-// genres, synopsis and AniList link. Also handles loading, "not found"
+// our API for that manga, and fills in the cover, title, facts (score,
+// status, year, counts, format, genres), AniList link, synopsis and notes. Also handles loading, "not found"
 // and errors.
 //
 // Every piece of text from the API is put on the page with textContent,
@@ -60,25 +60,11 @@ function renderTitle(manga) {
   renderCover(manga);
   article.querySelector(".title-name").textContent = manga.title;
   article.querySelector(".title-subtitle").textContent = manga.subtitle ?? "";
-  article.querySelector(".title-facts").textContent = factsLine(manga);
-  article.querySelector(".title-score").textContent =
-    manga.score === null ? "" : `★ ${manga.score.toFixed(1)}`; // 8 → "8.0"
-
-  const genres = article.querySelector(".title-genres");
-  for (const genre of manga.genres) {
-    const item = document.createElement("li");
-    item.textContent = genre;
-    genres.append(item);
-  }
-
-  const synopsis = article.querySelector(".title-synopsis");
-  for (const paragraph of manga.synopsis) {
-    const text = document.createElement("p");
-    text.textContent = paragraph;
-    synopsis.append(text);
-  }
-
+  renderFacts(article.querySelector(".title-facts"), manga);
   article.querySelector(".title-link").href = manga.url;
+
+  fillParagraphs(article.querySelector(".title-synopsis"), manga.synopsis);
+  fillParagraphs(article.querySelector(".title-notes"), manga.notes);
 
   article.classList.remove("is-loading");
   article.removeAttribute("aria-busy");
@@ -103,27 +89,45 @@ function renderCover({ title, coverUrl, coverColor }) {
   cover.append(image);
 }
 
-// factsLine builds e.g. "Manga · Finished · 2009 · 141 chapters · 34 volumes",
-// leaving out anything missing. (Ongoing series often have no counts.)
-//
-// Non-breaking spaces (\u00a0) keep each part whole ("141 chapters") and
-// keep each "·" with the part before it, so the line only breaks between
-// parts on narrow screens.
-function factsLine({ format, status, year, chapters, volumes }) {
-  const parts = [format];
-  if (status !== null) {
-    parts.push(status);
+// renderFacts fills the facts grid: each fact is a small label ("score")
+// over its value ("★ 8.4"). Missing facts are left out entirely (ongoing
+// series often have no chapter or volume count), so the grid never shows
+// a blank or "—". Genres come last; the CSS stretches them across the grid.
+function renderFacts(list, { score, status, year, chapters, volumes, format, genres }) {
+  const facts = [
+    ["score", score === null ? null : `★ ${score.toFixed(1)}`], // 8 → "8.0"
+    ["status", status],
+    ["year", year],
+    ["chapters", chapters],
+    ["volumes", volumes],
+    ["format", format],
+    ["genres", genres.length > 0 ? genres.join(" · ") : null],
+  ];
+
+  for (const [label, value] of facts) {
+    if (value === null || value === "") {
+      continue;
+    }
+    // <div class="fact fact--score"><dt>score</dt><dd>★ 8.4</dd></div>
+    const fact = document.createElement("div");
+    fact.className = `fact fact--${label}`;
+    const term = document.createElement("dt");
+    term.textContent = label;
+    const detail = document.createElement("dd");
+    detail.textContent = String(value);
+    fact.append(term, detail);
+    list.append(fact);
   }
-  if (year !== null) {
-    parts.push(String(year));
+}
+
+// fillParagraphs puts each piece of text in its own paragraph. With none,
+// the element stays empty, and the CSS hides it.
+function fillParagraphs(element, paragraphs) {
+  for (const paragraph of paragraphs) {
+    const text = document.createElement("p");
+    text.textContent = paragraph;
+    element.append(text);
   }
-  if (chapters !== null) {
-    parts.push(chapters === 1 ? "1 chapter" : `${chapters} chapters`);
-  }
-  if (volumes !== null) {
-    parts.push(volumes === 1 ? "1 volume" : `${volumes} volumes`);
-  }
-  return parts.map((part) => part.replaceAll(" ", "\u00a0")).join("\u00a0· ");
 }
 
 // --- Back to the search results -----------------------------------------

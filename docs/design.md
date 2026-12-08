@@ -67,9 +67,15 @@ everything tried and dropped, is in [design-history.md](design-history.md).
   (back to the same results).
 - **Layout:** the cover on the left, the details on the right (stacked on
   phones).
-- **Details:** title and subtitle, one facts line (`Manga · Finished · 2009 ·
-  141 chapters · 34 volumes`), the score, genres, the synopsis, and "View on
-  AniList ↗".
+- **Details:** title and subtitle, then the facts as a grid of small grey
+  labels over white values, three to a row: score, status, year, chapters,
+  volumes, format (missing ones are left out). Genres are the last row, as
+  text across the full width (`Action · Drama · Fantasy`). Under them, "View
+  on AniList ↗" as an outlined button with AniList's official logo (loaded
+  from their server), so it's in view without scrolling. Then the synopsis.
+- **Notes:** AniList's notes after the story (e.g. "Volume 14 includes…") are
+  kept but quieter: under a short line, smaller and in the faint grey, without
+  the "Notes:" label or dashes. With no notes, nothing shows.
 
 ## 404
 

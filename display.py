@@ -27,6 +27,14 @@ WHITESPACE_RUN = re.compile(r"\s+")
 # docs/api-contract.md).
 SOURCE_CREDIT = re.compile(r"^\(source:.*\)$", re.IGNORECASE)
 
+# The label that starts AniList's notes after the story: "Note: ..." or a
+# paragraph that's just "Notes:" with a list after it. Upper/lower case and
+# the spaces around the colon don't matter.
+NOTE_LABEL = re.compile(r"^notes?\s*:\s*", re.IGNORECASE)
+
+# The dash or bullet in front of each line of a notes list ("- Volume 14...").
+LIST_MARK = re.compile(r"^[-•*]\s*")
+
 # Shown in the (so far never seen) case that AniList has no title at all,
 # because our API promises the title is never null.
 UNTITLED = "Untitled"
@@ -88,6 +96,31 @@ def clean_synopsis(description: str | None) -> list[str]:
             continue
         paragraphs.append(text)
     return paragraphs
+
+
+def split_notes(paragraphs: list[str]) -> tuple[list[str], list[str]]:
+    """Splits cleaned synopsis paragraphs into the story and the notes.
+
+    The notes start at the first paragraph that begins with "Note:" or
+    "Notes:", and everything after it is notes too. That label, and the dash
+    in front of each line of a list, are removed: the title page shows notes
+    in their own quieter style, which already says what they are.
+
+    A note AniList didn't label stays in the story: rare, and harmless.
+    """
+    for index, paragraph in enumerate(paragraphs):
+        if NOTE_LABEL.match(paragraph):
+            story, notes = paragraphs[:index], paragraphs[index:]
+            break
+    else:
+        return paragraphs, []  # no notes
+
+    cleaned = []
+    for note in notes:
+        note = LIST_MARK.sub("", NOTE_LABEL.sub("", note, count=1))
+        if note:  # a bare "Notes:" is left empty: drop it
+            cleaned.append(note)
+    return story, cleaned
 
 
 def display_score(score: int | None) -> float | None:

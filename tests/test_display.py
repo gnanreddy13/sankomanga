@@ -8,7 +8,7 @@ about the messy HTML around it.
 import pytest
 
 from display import (clean_synopsis, display_format, display_score, display_status,
-                     display_subtitle, display_title)
+                     display_subtitle, display_title, split_notes)
 
 SYNOPSIS_CASES = [
     pytest.param(
@@ -100,6 +100,57 @@ SYNOPSIS_CASES = [
 @pytest.mark.parametrize("description, want", SYNOPSIS_CASES)
 def test_clean_synopsis(description, want):
     assert clean_synopsis(description) == want
+
+
+@pytest.mark.parametrize("paragraphs, want_story, want_notes", [
+    pytest.param(
+        ["In this post-apocalyptic story, humanity has been devastated by the Titans…",
+         "Note: Includes two extra chapters."],
+        ["In this post-apocalyptic story, humanity has been devastated by the Titans…"],
+        ["Includes two extra chapters."],
+        id="Attack on Titan: one note, label removed",
+    ),
+    pytest.param(
+        ["His name is Guts, the Black Swordsman…",
+         "Notes:",
+         "- Volumes 1-5 contain the 16 prequel chapters 0A - 0P.",
+         "- Chapter 83 was omitted from Volume 13 due to the author’s request.",
+         "- Volume 14 includes “Berserk: The Prototype”."],
+        ["His name is Guts, the Black Swordsman…"],
+        ["Volumes 1-5 contain the 16 prequel chapters 0A - 0P.",
+         "Chapter 83 was omitted from Volume 13 due to the author’s request.",
+         "Volume 14 includes “Berserk: The Prototype”."],
+        id="Berserk: a bare Notes: label is dropped, and so are the dashes",
+    ),
+    pytest.param(
+        ["Meet Punpun Punyama.", "He wants to win a Nobel Prize and save the world."],
+        ["Meet Punpun Punyama.", "He wants to win a Nobel Prize and save the world."],
+        [],
+        id="Oyasumi Punpun: no notes",
+    ),
+    pytest.param(
+        ["A collection of one-shots:", "1. Oyome ni Oideyo!", "- a dash in the story stays"],
+        ["A collection of one-shots:", "1. Oyome ni Oideyo!", "- a dash in the story stays"],
+        [],
+        id="dashes before any note are part of the story",
+    ),
+    pytest.param(
+        ["Story.", "NOTES :  First.", "Second."],
+        ["Story."],
+        ["First.", "Second."],
+        id="label in capitals with spaces; everything after it is notes",
+    ),
+    pytest.param(
+        ["A note about the author's note: unusual.", "Story continues."],
+        ["A note about the author's note: unusual.", "Story continues."],
+        [],
+        id="note in the middle of a sentence is not a label",
+    ),
+    pytest.param(["Note: Only a note."], [], ["Only a note."], id="nothing but a note"),
+    pytest.param([], [], [], id="empty"),
+])
+def test_split_notes(paragraphs, want_story, want_notes):
+    assert split_notes(paragraphs) == (want_story, want_notes)
 
 
 TITLE_CASES = [

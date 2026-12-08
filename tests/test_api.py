@@ -145,7 +145,8 @@ def test_manga_detail_success():
         "volumes": 34,
         "averageScore": 84,
         "genres": ["Action", "Drama", "Fantasy", "Mystery"],
-        "description": "Paragraph one...\n<br><br>\n(Source: Kodansha USA)\n<br><br>\n<i>Paragraph two...</i>",
+        "description": "Paragraph one...\n<br><br>\n<i>Paragraph two...</i>\n<br><br>\n(Source: Kodansha USA)"
+                       "\n<br><br>\n<i>Note: Includes two extra chapters.</i>",
         "siteUrl": "https://anilist.co/manga/53390",
     })
 
@@ -158,6 +159,7 @@ def test_manga_detail_success():
         "chapters": 141, "volumes": 34, "score": 8.4,
         "genres": ["Action", "Drama", "Fantasy", "Mystery"],
         "synopsis": ["Paragraph one...", "Paragraph two..."],
+        "notes": ["Includes two extra chapters."],
         "coverUrl": "https://example.com/large/aot.jpg", "coverColor": "#d6431a",
         "url": "https://anilist.co/manga/53390"
     }""")
@@ -181,7 +183,7 @@ def test_manga_detail_nulls():
         "id": 32688, "title": "Karappo na Bokutachi", "subtitle": null,
         "format": "Manga", "status": "Ongoing", "year": null,
         "chapters": null, "volumes": null, "score": null,
-        "genres": [], "synopsis": [],
+        "genres": [], "synopsis": [], "notes": [],
         "coverUrl": null, "coverColor": null,
         "url": "https://anilist.co/manga/32688"
     }""")

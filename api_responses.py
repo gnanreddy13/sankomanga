@@ -7,7 +7,7 @@ None (null in the JSON) and a missing list is [].
 
 from anilist import SearchFilters, SearchPage
 from display import (clean_synopsis, display_format, display_score, display_status,
-                     display_subtitle, display_title)
+                     display_subtitle, display_title, split_notes)
 
 
 def to_search_response(query: str, page: int, filters: SearchFilters, result: SearchPage) -> dict:
@@ -47,6 +47,7 @@ def to_detail(media: dict) -> dict:
     titles = media.get("title") or {}
     title = display_title(titles)
     cover = media.get("coverImage") or {}
+    synopsis, notes = split_notes(clean_synopsis(media.get("description")))
     return {
         "id": media["id"],
         "title": title,
@@ -58,7 +59,8 @@ def to_detail(media: dict) -> dict:
         "volumes": media.get("volumes"),
         "score": display_score(media.get("averageScore")),
         "genres": media.get("genres") or [],
-        "synopsis": clean_synopsis(media.get("description")),
+        "synopsis": synopsis,
+        "notes": notes,  # e.g. which volumes hold which chapters
         "coverUrl": cover.get("extraLarge"),
         "coverColor": cover.get("color"),
         "url": media.get("siteUrl") or "",

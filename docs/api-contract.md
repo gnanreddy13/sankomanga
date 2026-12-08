@@ -147,9 +147,9 @@ An id that AniList doesn't know, or that our filters exclude, gives `404`.
   "score": 8.4,
   "genres": ["Action", "Drama", "Fantasy", "Mystery"],
   "synopsis": [
-    "In this post-apocalyptic sci-fi story, humanity has been devastated by ...",
-    "Note: Includes two extra chapters."
+    "In this post-apocalyptic sci-fi story, humanity has been devastated by ..."
   ],
+  "notes": ["Includes two extra chapters."],
   "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx53390-1RsuABC34P9D.jpg",
   "coverColor": "#d6431a",
   "url": "https://anilist.co/manga/53390"
@@ -170,7 +170,8 @@ An id that AniList doesn't know, or that our filters exclude, gives `404`.
 | `volumes` | int | yes | `volumes`. Usually `null` for ongoing series. |
 | `score` | number | yes | See [Score](#score) |
 | `genres` | string[] | no (may be `[]`) | `genres` |
-| `synopsis` | string[] | no (may be `[]`) | `description`, cleaned. See [Synopsis](#synopsis). |
+| `synopsis` | string[] | no (may be `[]`) | `description`, cleaned: the story part. See [Synopsis](#synopsis). |
+| `notes` | string[] | no (may be `[]`) | `description`, cleaned: the notes after the story. See [Synopsis](#synopsis). |
 | `coverUrl` | string | yes | `coverImage.extraLarge` |
 | `coverColor` | string | yes | `coverImage.color` |
 | `url` | string | no | `siteUrl`, used for the "View on AniList" link |
@@ -258,6 +259,11 @@ The HTML `description` becomes an array of plain-text paragraphs:
 6. Drop any piece that starts with `(Source:` and ends with `)`. Keep everything around it,
    including notes that come after it.
 7. A `null` description gives `[]`.
+8. Split off the notes: from the first paragraph that starts with `Note:` or
+   `Notes:` (any case), everything is a note and goes in `notes`. The label
+   and the dash or bullet before each line are removed, and a paragraph left
+   empty (a bare `Notes:`) is dropped. The title page shows notes smaller and
+   dimmer than the story. A note without that label stays in `synopsis`.
 
-Note lists like Berserk's become one paragraph per bullet
-(`"Notes:"`, `"- Volumes 1-5 contain…"`, …). That reads fine as plain text.
+Berserk's notes list becomes `notes: ["Volumes 1-5 contain…", "Chapter 83 was
+omitted…", …]`.

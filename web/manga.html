@@ -73,13 +73,24 @@
 
         <h1 class="title-name"></h1>
         <p class="title-subtitle"></p>
-        <!-- e.g. "Manga · Finished · 2009 · 141 chapters · 34 volumes" -->
-        <p class="title-facts"></p>
-        <!-- e.g. "★ 8.4" -->
-        <p class="title-score"></p>
-        <ul class="title-genres" aria-label="Genres"></ul>
+        <!-- The facts, each under a small label, in a grid: score, status,
+             year, chapters, volumes, format, then genres across the full
+             width. A "dl" (description list) is HTML's list of label and
+             value pairs. manga.js fills it, leaving out missing facts. -->
+        <dl class="title-facts"></dl>
+
+        <!-- AniList's official logo, loaded from their own server (like
+             the footer's). alt="" because the words beside it already say
+             where the link goes. -->
+        <a class="title-link" target="_blank" rel="noopener noreferrer">
+          <img src="https://anilist.co/img/icons/icon.svg" alt="" width="14" height="14">
+          View on AniList ↗
+        </a>
+
         <div class="title-synopsis"></div>
-        <a class="title-link" target="_blank" rel="noopener noreferrer">View on AniList ↗</a>
+        <!-- Notes from AniList after the story, e.g. which volumes hold
+             which chapters: smaller and dimmer, under a short line. -->
+        <aside class="title-notes" aria-label="Notes"></aside>
       </div>
     </article>
 
