@@ -6,6 +6,8 @@
 // on desktops they shift a little with the mouse, nearer ones more (depth),
 // and every few seconds one cover fades into a different popular manga.
 // The covers are shuffled on every visit, so no two visits look the same.
+// Each volume is a link to its manga's title page; on desktops, pointing
+// at one lifts it and shows its title.
 
 import { fillBranding } from "./common.js";
 import { setUpSearchOverlay } from "./search-overlay.js";
@@ -80,10 +82,11 @@ async function loadCovers() {
 }
 
 // createVolume builds one volume (see "the volumes" in home.css for its
-// layers) with a cover in it. It returns the volume, its cover element,
-// and which manga it shows now.
+// layers) with a cover in it. The volume is a link to the manga's title
+// page, with its title underneath (shown on hover). It returns the volume,
+// its cover and title elements, and which manga it shows now.
 function createVolume(cover) {
-  const element = document.createElement("div");
+  const element = document.createElement("a");
   element.className = "volume";
 
   const float = document.createElement("div");
@@ -91,11 +94,23 @@ function createVolume(cover) {
 
   const coverElement = document.createElement("div");
   coverElement.className = "volume-cover";
-  showCover(coverElement, cover);
 
-  float.append(coverElement);
+  const titleElement = document.createElement("span");
+  titleElement.className = "volume-title";
+
+  float.append(coverElement, titleElement);
   element.append(float);
-  return { element, coverElement, cover };
+
+  const volume = { element, coverElement, titleElement, cover };
+  showManga(volume, cover);
+  return volume;
+}
+
+// showManga points a volume at a manga: its link, its title, and its cover.
+function showManga(volume, cover) {
+  volume.element.href = `/manga/${cover.id}`;
+  volume.titleElement.textContent = cover.title;
+  showCover(volume.coverElement, cover);
 }
 
 // showCover puts a manga's cover image on a volume. The new image is laid
@@ -116,7 +131,7 @@ function showCover(coverElement, cover) {
   }
 
   const image = document.createElement("img");
-  image.alt = ""; // decorative: nothing for screen readers to announce
+  image.alt = ""; // the title next to it already names the link
   image.decoding = "async";
   image.loading = "lazy";
   // Listen for "load" before setting the sources, so we can't miss the
@@ -142,8 +157,9 @@ function showCover(coverElement, cover) {
 // every SWAP_EVERY_MS. The manga take turns: the one leaving goes to the
 // back of the waiting line, so over a visit many different ones appear.
 // Only volumes that are showing count (phones hide some), a volume is
-// never picked twice in a row, and nothing happens while the tab is
-// hidden or the search box is open.
+// never picked twice in a row, one being pointed at (or selected with the
+// keyboard) is left alone so it can't change under you, and nothing
+// happens while the tab is hidden or the search box is open.
 function swapCovers(volumes, waiting) {
   let lastPicked = null;
 
@@ -154,7 +170,8 @@ function swapCovers(volumes, waiting) {
     }
 
     const showing = volumes.filter((volume) => volume.element.offsetParent !== null);
-    const choices = showing.filter((volume) => volume !== lastPicked);
+    const choices = showing.filter((volume) =>
+      volume !== lastPicked && !volume.element.matches(":hover, :focus"));
     if (choices.length === 0) {
       return;
     }
@@ -168,7 +185,7 @@ function swapCovers(volumes, waiting) {
     // Download the next cover first, so it's ready to fade straight in
     // over the old one.
     await preloadCover(next);
-    showCover(volume.coverElement, next);
+    showManga(volume, next);
   }, SWAP_EVERY_MS);
 }
 

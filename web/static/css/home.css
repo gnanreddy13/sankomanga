@@ -194,8 +194,9 @@
    ============================================================= */
 
 /* Covers the whole home page; each volume is placed by percentages, so
-   the layout scales with the screen. Clicks pass straight through (they
-   open the search). Fades in once the covers are ready. */
+   the layout scales with the screen. Clicks on the empty space pass
+   straight through (they open the search); the volumes themselves are
+   links. Fades in once the covers are ready. */
 .volumes {
   position: absolute;
   inset: 0;
@@ -233,6 +234,9 @@
   left: var(--x);
   top: var(--y);
   width: var(--volume-w);
+  pointer-events: auto; /* the layer around it lets clicks through; the volume takes them */
+  border-radius: 6px;
+  -webkit-tap-highlight-color: transparent;
   transform: translate(
     calc(var(--mx, 0) * var(--depth) * 1px),
     calc(var(--my, 0) * var(--depth) * 1px)
@@ -270,6 +274,60 @@ body.search-open .volume-float {
     0 0 0 1px rgba(255, 255, 255, 0.08),
     0 0 24px -2px rgba(255, 255, 255, 0.27),
     0 0 64px 2px rgba(255, 255, 255, 0.16);
+  transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease);
+}
+
+/* The volume's title, under the cover: hidden until the volume is
+   pointed at (or selected with the keyboard), then it fades up into
+   place. One line, centred under the cover, allowed to be wider than it. */
+.volume-title {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  margin-top: 10px;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  transition: opacity 0.3s var(--ease), transform 0.3s var(--ease);
+  pointer-events: none;
+}
+
+/* Pointing at a volume (desktops) or tabbing to it: the cover lifts and
+   glows brighter, like a result card, and the title appears. Phones go
+   straight to the title page on a tap instead. */
+@media (hover: hover) {
+  .volume:hover .volume-cover {
+    transform: translateY(-4px);
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.14),
+      0 0 28px -2px rgba(255, 255, 255, 0.4),
+      0 0 72px 4px rgba(255, 255, 255, 0.22);
+  }
+
+  .volume:hover .volume-title {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.volume:focus-visible {
+  outline: none;
+}
+
+.volume:focus-visible .volume-cover {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.volume:focus-visible .volume-title {
+  opacity: 1;
+  transform: translate(-50%, 0);
 }
 
 /* The cover image. Each new cover is laid on top of the old one and fades
@@ -502,6 +560,8 @@ body.search-open {
 
   .volumes,
   .volume,
+  .volume-cover,
+  .volume-title,
   .volume-cover img,
   .wordmark-latin > span,
   .wordmark-japanese > span {
@@ -513,5 +573,11 @@ body.search-open {
   .search-overlay.is-closing,
   .search-overlay.is-closing .search--overlay {
     animation: none;
+  }
+
+  /* Pointing at a volume still brightens it and shows its title, but
+     nothing moves. */
+  .volume:hover .volume-cover {
+    transform: none;
   }
 }
