@@ -137,7 +137,8 @@ def test_manga_detail_success():
     source = FakeSource(media={
         "id": 53390,
         "title": {"romaji": "Shingeki no Kyojin", "english": "Attack on Titan", "native": "進撃の巨人"},
-        "coverImage": {"extraLarge": "https://example.com/large/aot.jpg", "color": "#d6431a"},
+        "coverImage": {"extraLarge": "https://example.com/large/aot.jpg",
+                       "large": "https://example.com/medium/aot.jpg", "color": "#d6431a"},
         "startDate": {"year": 2009},
         "format": "MANGA",
         "status": "FINISHED",
@@ -160,7 +161,8 @@ def test_manga_detail_success():
         "genres": ["Action", "Drama", "Fantasy", "Mystery"],
         "synopsis": ["Paragraph one...", "Paragraph two..."],
         "notes": ["Includes two extra chapters."],
-        "coverUrl": "https://example.com/large/aot.jpg", "coverColor": "#d6431a",
+        "coverUrl": "https://example.com/large/aot.jpg", "coverUrlSmall": "https://example.com/medium/aot.jpg",
+        "coverColor": "#d6431a",
         "url": "https://anilist.co/manga/53390"
     }""")
     assert source.got_id == 53390
@@ -184,7 +186,7 @@ def test_manga_detail_nulls():
         "format": "Manga", "status": "Ongoing", "year": null,
         "chapters": null, "volumes": null, "score": null,
         "genres": [], "synopsis": [], "notes": [],
-        "coverUrl": null, "coverColor": null,
+        "coverUrl": null, "coverUrlSmall": null, "coverColor": null,
         "url": "https://anilist.co/manga/32688"
     }""")
 

@@ -43,7 +43,12 @@ def to_card(media: dict) -> dict:
 
 def to_detail(media: dict) -> dict:
     """The body of GET /api/manga/{id}. It uses the biggest cover image
-    (coverImage.extraLarge) because the title page shows it large."""
+    (coverImage.extraLarge) because the title page shows it large.
+
+    It also sends the card-size cover (coverImage.large, often several times
+    smaller). The visitor's browser usually has it already, from the card or
+    home page cover they clicked, so the title page can show it instantly
+    while the big one downloads."""
     titles = media.get("title") or {}
     title = display_title(titles)
     cover = media.get("coverImage") or {}
@@ -62,6 +67,7 @@ def to_detail(media: dict) -> dict:
         "synopsis": synopsis,
         "notes": notes,  # e.g. which volumes hold which chapters
         "coverUrl": cover.get("extraLarge"),
+        "coverUrlSmall": cover.get("large"),
         "coverColor": cover.get("color"),
         "url": media.get("siteUrl") or "",
     }

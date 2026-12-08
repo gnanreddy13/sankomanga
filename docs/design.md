@@ -87,3 +87,9 @@ Plain HTML, CSS and JavaScript, no framework and no build step. Each page has
 its own HTML file, script and stylesheet (`home.css`, `results.css`,
 `title.css`), on top of a shared `base.css`. The Python server reads them
 when it starts and serves them.
+
+**Loading:** each page tells the browser up front about the scripts it
+imports (and the home and title pages about their data), so everything is
+fetched at once instead of one step after another. The title page shows the
+card-size cover first (usually already downloaded) and fades the sharp one
+in over it. Placeholders shimmer only for what's still on its way.

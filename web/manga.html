@@ -36,6 +36,19 @@
   <link rel="stylesheet" href="/static/css/base.css">
   <link rel="stylesheet" href="/static/css/title.css">
   <script type="module" src="/static/js/manga.js"></script>
+
+  <!-- Head starts for the browser, so it fetches everything at once instead
+       of one step after another. Without them, it would only find out about
+       the scripts manga.js imports after downloading manga.js, and about
+       this title's data after running it: each a full extra trip to the
+       server. "crossorigin" makes the data download match the way manga.js's
+       fetch() asks for it, which the browser needs in order to reuse it.
+       The server writes the data link with this page's id (see title_page
+       in pages.py), or leaves it out if the id isn't a valid number. -->
+  <link rel="modulepreload" href="/static/js/common.js">
+  <link rel="modulepreload" href="/static/js/config.js">
+  <link rel="modulepreload" href="/static/js/filters.js">
+  {{DATA_PRELOAD}}
 </head>
 <body>
   <main class="title-page">

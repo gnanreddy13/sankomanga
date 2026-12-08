@@ -151,6 +151,7 @@ An id that AniList doesn't know, or that our filters exclude, gives `404`.
   ],
   "notes": ["Includes two extra chapters."],
   "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx53390-1RsuABC34P9D.jpg",
+  "coverUrlSmall": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/bx53390-1RsuABC34P9D.jpg",
   "coverColor": "#d6431a",
   "url": "https://anilist.co/manga/53390"
 }
@@ -173,6 +174,7 @@ An id that AniList doesn't know, or that our filters exclude, gives `404`.
 | `synopsis` | string[] | no (may be `[]`) | `description`, cleaned: the story part. See [Synopsis](#synopsis). |
 | `notes` | string[] | no (may be `[]`) | `description`, cleaned: the notes after the story. See [Synopsis](#synopsis). |
 | `coverUrl` | string | yes | `coverImage.extraLarge` |
+| `coverUrlSmall` | string | yes | `coverImage.large`: the card-size cover. Shown first, since the browser usually has it already (from the card or home cover clicked); `coverUrl` fades in over it. |
 | `coverColor` | string | yes | `coverImage.color` |
 | `url` | string | no | `siteUrl`, used for the "View on AniList" link |
 

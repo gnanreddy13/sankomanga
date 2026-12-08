@@ -36,6 +36,14 @@
   <link rel="stylesheet" href="/static/css/base.css">
   <link rel="stylesheet" href="/static/css/results.css">
   <script type="module" src="/static/js/search.js"></script>
+
+  <!-- Head starts for the browser: the scripts search.js imports, fetched
+       together with it instead of only after it has downloaded. (The
+       results themselves aren't preloaded: search.js builds that address
+       from the filters, and a mismatch would fetch them twice.) -->
+  <link rel="modulepreload" href="/static/js/common.js">
+  <link rel="modulepreload" href="/static/js/config.js">
+  <link rel="modulepreload" href="/static/js/filters.js">
 </head>
 <body>
   <main class="results-page">

@@ -70,23 +70,34 @@ function renderTitle(manga) {
   article.removeAttribute("aria-busy");
 }
 
-// renderCover adds the large cover image. Until it has downloaded, the
-// cover area shows the cover's own colour (dimmed); then the image fades in.
-function renderCover({ title, coverUrl, coverColor }) {
+// renderCover shows the cover in up to three steps, each as soon as it can:
+//  1. the cover's own colour (dimmed), straight away;
+//  2. the card-size image, which the browser usually already has from the
+//     card or home page cover that was clicked, so it appears at once;
+//  3. the big, sharp image (often several hundred KB, from AniList's
+//     servers), which fades in over the small one when it has downloaded.
+function renderCover({ title, coverUrl, coverUrlSmall, coverColor }) {
   const cover = article.querySelector(".title-cover");
   if (coverColor) {
     cover.style.setProperty("--cover-color", coverColor);
   }
-  if (!coverUrl) {
-    return;
+  if (coverUrlSmall && coverUrlSmall !== coverUrl) {
+    cover.append(coverImage(coverUrlSmall, "")); // alt on the big one only
   }
+  if (coverUrl) {
+    cover.append(coverImage(coverUrl, `Cover of ${title}`));
+  }
+}
 
+// coverImage makes one cover image that fades in once it has loaded. The
+// CSS stacks a second image on top of the first.
+function coverImage(url, alt) {
   const image = document.createElement("img");
-  image.alt = `Cover of ${title}`;
+  image.alt = alt;
   image.decoding = "async";
   image.addEventListener("load", () => image.classList.add("is-loaded"), { once: true });
-  image.src = coverUrl;
-  cover.append(image);
+  image.src = url;
+  return image;
 }
 
 // renderFacts fills the facts grid: each fact is a small label ("score")

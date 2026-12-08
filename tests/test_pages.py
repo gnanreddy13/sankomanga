@@ -102,7 +102,7 @@ def test_images(path):
     assert response.content.startswith(b"\x89PNG\r\n\x1a\n")
 
 
-@pytest.mark.parametrize("path", ["/", "/search", "/static/css/base.css", "/static/js/home.js"])
+@pytest.mark.parametrize("path", ["/", "/search", "/manga/53390", "/static/css/base.css", "/static/js/home.js"])
 def test_repeat_visits_not_modified(path):
     """Pages and files carry an ETag, and a browser sending it back gets
     "304 Not Modified" (no body) instead of the whole thing again."""
@@ -116,3 +116,29 @@ def test_repeat_visits_not_modified(path):
     second = client.get(path, headers={"If-None-Match": etag})
     assert second.status_code == 304
     assert second.content == b""
+
+
+PRELOAD_53390 = '<link rel="preload" href="/api/manga/53390" as="fetch" crossorigin>'
+
+
+@pytest.mark.parametrize("path, has_preload", [
+    pytest.param("/manga/53390", True, id="a normal id: the data is fetched straight away"),
+    pytest.param("/manga/abc", False, id="not a number: no link"),
+    pytest.param("/manga/0", False, id="an id the API rejects: no link"),
+    pytest.param("/manga/053390", False, id="an oddly written id: no link (it wouldn't match manga.js)"),
+])
+def test_title_page_preloads_its_data(path, has_preload):
+    page = serve(FakeSource(), "GET", path).text
+
+    if has_preload:
+        assert PRELOAD_53390 in page
+    else:
+        assert "/api/manga/" not in page
+    assert "{{DATA_PRELOAD}}" not in page  # the placeholder is always filled
+
+
+def test_title_pages_differ_per_id():
+    """Each title's page names its own data, so each has its own ETag: a
+    browser can't reuse one title's page for another."""
+    client = TestClient(create_app(FakeSource()))
+    assert client.get("/manga/1").headers["ETag"] != client.get("/manga/2").headers["ETag"]

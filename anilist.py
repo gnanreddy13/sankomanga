@@ -140,7 +140,7 @@ query ($id: Int) {
   Media(id: $id, %s) {
     id
     title { romaji english native }
-    coverImage { extraLarge color }
+    coverImage { extraLarge large color }
     startDate { year }
     format
     status

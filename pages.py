@@ -16,6 +16,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import Response
 
 import config
+from api import parse_id
 
 WEB_FOLDER = Path(__file__).parent / "web"
 
@@ -103,7 +104,7 @@ def create_router() -> APIRouter:
     router = APIRouter()
     home = load_page("index.html")
     results = load_page("search.html")
-    title = load_page("manga.html")
+    title_template = load_page("manga.html").content
     static_files = load_static_files()
     images = {
         # The tab icon. Ours is an SVG (sharp at every size); browsers accept
@@ -129,8 +130,9 @@ def create_router() -> APIRouter:
     @router.get("/manga/{manga_id}")
     async def title_page(request: Request, manga_id: str) -> Response:
         # The id is read by manga.js in the browser, which then calls
-        # /api/manga/{id} (and shows "not found" for unknown ids).
-        return send(request, title)
+        # /api/manga/{id} (and shows "not found" for unknown ids). The page
+        # also tells the browser to start that call straight away.
+        return send(request, title_page_for(title_template, manga_id))
 
     @router.get("/static/{path:path}")
     async def static_file(request: Request, path: str) -> Response:
@@ -154,6 +156,25 @@ def create_router() -> APIRouter:
                         headers={"Cache-Control": CACHE_IMAGE})
 
     return router
+
+
+def title_page_for(template: bytes, manga_id: str) -> SiteFile:
+    """The title page for one id, with {{DATA_PRELOAD}} filled in: a link
+    that tells the browser to start fetching /api/manga/{id} while it's
+    still loading the page's scripts, so the data arrives one trip sooner.
+
+    The id comes from the address, so it's checked with the API's own rule
+    (parse_id). Anything else (e.g. /manga/abc) gets no link: manga.js then
+    shows "not found" without asking the API at all. So does an id written
+    oddly, like /manga/007: manga.js would ask for /api/manga/007, and a
+    link to /api/manga/7 wouldn't match it, so the data would be fetched
+    twice.
+    """
+    parsed_id = parse_id(manga_id)
+    preload = b""
+    if parsed_id is not None and str(parsed_id) == manga_id:
+        preload = f'<link rel="preload" href="/api/manga/{parsed_id}" as="fetch" crossorigin>'.encode()
+    return SiteFile(template.replace(b"{{DATA_PRELOAD}}", preload), "text/html; charset=utf-8")
 
 
 def not_found_page() -> Response:
