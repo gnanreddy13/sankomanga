@@ -1,26 +1,30 @@
 # Deploying
 
-sankomanga is one Go program with the website built in, so any host that can
-run Go works. These steps are for [Railway](https://railway.com).
+sankomanga is one Python program that serves the website too, so any host
+that can run Python works. These steps are for [Railway](https://railway.com).
 
 ## Steps
 
 1. **Create the service.** New Project → Deploy from GitHub repo → pick the
-   repository. Railway sees `go.mod`, builds the program and starts it, and
-   sets `PORT` itself.
-2. **Set the variables** (Variables tab):
+   repository. Railway sees `requirements.txt`, installs the packages, uses
+   the Python version in `.python-version`, and sets `PORT` itself.
+2. **Set the start command** (Settings → Deploy → Custom Start Command):
+   `python main.py`. Without it, Railway guesses a FastAPI command that
+   skips the app's own setup (`create_app` and the server settings in
+   `main.py`) and fails to start.
+3. **Set the variables** (Variables tab):
 
    | Variable | Value | Why |
    |---|---|---|
    | `TRUSTED_PROXY_HEADER` | `X-Real-IP` | Railway's proxy passes each visitor's address in this header. Without it, all visitors share one rate limit. |
    | `SITE_URL` | `https://your-domain` | Only with your own domain. Otherwise link previews use Railway's address automatically. |
 
-3. **Check two settings** (Settings tab):
+4. **Check two settings** (Settings tab):
    - **Replicas: 1** (the default). The AniList rate limit is counted inside
      the program, so there must be exactly one copy.
    - **Healthcheck path: `/api/health`**, so a broken deploy never replaces a
      working one.
-4. **Get an address:** Settings → Networking → Generate Domain, or add your
+5. **Get an address:** Settings → Networking → Generate Domain, or add your
    own domain and set `SITE_URL`.
 
 Every push to GitHub then deploys a new version.

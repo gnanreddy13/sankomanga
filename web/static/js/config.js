@@ -1,6 +1,6 @@
 // The app's name and tagline. This is the only place the frontend spells
 // them out: change them here and every page updates.
-// (The backend has its own name constant, appName, in config.go.)
+// (The backend has its own name constant, APP_NAME, in config.py.)
 
 export const APP_NAME = "sankomanga";
 export const TAGLINE = "explore your next manga";

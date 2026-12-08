@@ -9,15 +9,17 @@ results, see the key facts. サンコー (sankō) means "reference".
 
 ![The sankomanga home page: the name in the middle of a black page, with popular manga covers floating around it](docs/screenshot.jpg)
 
-Go (standard library only) and plain HTML, CSS and JavaScript, in a single
-program.
+Python ([FastAPI](https://fastapi.tiangolo.com)) and plain HTML, CSS and
+JavaScript, in a single program.
 
 ## Run
 
-Needs [Go](https://go.dev/dl/) 1.27+.
+Needs [Python](https://www.python.org/downloads/) 3.12+.
 
 ```bash
-go run .
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python main.py
 ```
 
 Open <http://localhost:8080>. Restart after changing anything in `web/`.
@@ -25,7 +27,7 @@ Open <http://localhost:8080>. Restart after changing anything in `web/`.
 ## Test
 
 ```bash
-gofmt -l . && go vet ./... && go test -race ./...
+.venv/bin/pytest
 ```
 
 ## Docs

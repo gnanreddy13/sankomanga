@@ -1,6 +1,6 @@
 # API contract (draft for review)
 
-The Go backend's public JSON API. The frontend only talks to these endpoints;
+The backend's public JSON API. The frontend only talks to these endpoints;
 it never calls AniList directly.
 
 ## General rules
@@ -197,7 +197,7 @@ screen design.
 
 ---
 
-## Display rules (done in Go)
+## Display rules (done in the backend)
 
 ### Title rules
 - **title**: the first non-empty value of romaji, then English, then native,
@@ -209,7 +209,7 @@ screen design.
     and the native title matches too, so the subtitle is `null`.
   - Example: `Shingeki no Kyojin` / `Attack on Titan`, so the subtitle is `"Attack on Titan"`.
   - Example: `Oyome ni Oideyo!` with no English title, so the subtitle is the native `"お嫁においでよ！"`.
-- Both rules live in one Go function so they're easy to change.
+- Both rules live in `display.py` so they're easy to change.
 
 ### Score
 AniList gives `averageScore` as 0–100. We return it divided by 10, rounded to one

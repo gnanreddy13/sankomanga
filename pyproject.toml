@@ -1,0 +1,10 @@
+# Settings for pytest, the test runner: `pytest` runs every test in tests/.
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Lets the tests import the app's files (main.py, cache.py, ...) by name.
+pythonpath = ["."]
+filterwarnings = [
+    # FastAPI's test client prints a notice about its own future plans on
+    # every run; it isn't about our code.
+    "ignore:Using `httpx` with `starlette.testclient`",
+]

@@ -68,5 +68,5 @@ A small centred "Page not found" with the small wordmark to go home.
 
 Plain HTML, CSS and JavaScript, no framework and no build step. Each page has
 its own HTML file, script and stylesheet (`home.css`, `results.css`,
-`title.css`), on top of a shared `base.css`. The Go server serves them and
-bundles them into the program.
+`title.css`), on top of a shared `base.css`. The Python server reads them
+when it starts and serves them.

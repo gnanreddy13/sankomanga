@@ -1,5 +1,7 @@
-# The compiled program (go build names it "sankomanga", after the module)
-/sankomanga
+# Python: the virtual environment (installed packages) and cached files
+.venv/
+__pycache__/
+.pytest_cache/
 
 # OS / editor clutter
 .DS_Store

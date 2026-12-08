@@ -3,8 +3,8 @@
        white on a black rounded square. Drawn as three strokes rather than
        typed text, so it looks the same on every device, whatever fonts it
        has: a crossbar, a short left stroke, and a long right stroke that
-       curves down to the left. Served as /favicon.ico (see serveFavicon
-       in web.go) and linked from every page. -->
+       curves down to the left. Served as /favicon.ico (see create_router
+       in pages.py) and linked from every page. -->
   <rect width="32" height="32" rx="7" fill="#000"/>
   <g fill="none" stroke="#f4f4f5" stroke-width="3.6" stroke-linecap="round">
     <path d="M6.5 12h19"/>
